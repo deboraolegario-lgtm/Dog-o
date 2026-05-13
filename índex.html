@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Dogão do Paulista - PDV</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --p: #e74c3c; --s: #27ae60; --d: #2c3e50; --l: #f8f9fa; --a: #2980b9; }
+        body { font-family: 'Roboto', sans-serif; margin: 0; background: var(--l); padding-bottom: 160px; user-select: none; }
+        header { background: var(--p); color: white; padding: 15px; text-align: center; font-weight: bold; font-size: 1.2em; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        
+        /* INFO PEDIDO */
+        .order-info { background: #fff; padding: 15px; border-bottom: 2px solid #ddd; position: sticky; top: 0; z-index: 100; }
+        .row { display: flex; gap: 10px; margin-bottom: 10px; }
+        input[type="text"] { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
+        
+        .opt-grid { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 10px; }
+        .opt-btn { background: #eee; border: 2px solid #ccc; padding: 10px 15px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
+        .opt-btn.selected { background: var(--d); color: white; border-color: var(--d); }
+        
+        .pago-btn { background: #eee; border: 2px solid #ccc; padding: 12px; border-radius: 8px; font-weight: bold; min-width: 110px; }
+        .pago-btn.is-pago { background: var(--s); color: white; border-color: var(--s); }
+
+        /* MENU CATEGORIAS */
+        .nav-cat { display: flex; overflow-x: auto; padding: 10px; gap: 10px; background: white; border-bottom: 1px solid #ddd; }
+        .cat-btn { background: #eee; border: none; padding: 10px 20px; border-radius: 25px; font-weight: bold; white-space: nowrap; }
+        .cat-btn.active { background: var(--p); color: white; }
+        
+        /* CARDS PRODUTOS */
+        .container { padding: 10px; }
+        .sec { display: none; } .sec.active { display: block; }
+        .card { background: white; border-radius: 15px; padding: 15px; margin-bottom: 10px; border-left: 6px solid var(--p); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .price { color: var(--s); font-weight: bold; font-size: 1.1em; margin: 5px 0; display: block; }
+        
+        .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .tag { font-size: 10px; background: #f0f0f0; padding: 6px 10px; border-radius: 8px; border: 1px solid #ddd; font-weight: bold; }
+        .tag.off { background: var(--p) !important; color: white !important; text-decoration: line-through; }
+        .tag.extra { background: var(--a) !important; color: white !important; }
+        
+        .add-btn { background: var(--s); color: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 24px; box-shadow: 0 3px 6px rgba(0,0,0,0.2); }
+
+        /* BARRA INFERIOR CARRINHO */
+        .cart-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 500px; background: var(--d); color: white; padding: 12px; border-radius: 40px; display: flex; align-items: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .btn-limpar { background: rgba(255,255,255,0.1); border: none; color: white; width: 40px; height: 40px; border-radius: 50%; }
+        .btn-imprimir { background: transparent; border: none; color: white; flex: 1; display: flex; justify-content: space-between; padding: 0 15px; font-weight: bold; font-size: 16px; }
+
+        /* ESTILO IMPRESSÃO */
+        #print-area { display: none; }
+        @media print { 
+            .no-p { display: none !important; } 
+            #print-area { display: block !important; font-family: Courier, monospace; width: 100%; } 
+            .header-p { border: 2px solid #000; padding: 10px; text-align: center; margin-bottom: 10px; }
+            .item-print { border-bottom: 1px dashed #000; padding: 8px 0; font-size: 1.1em; }
+            .total-p { font-size: 1.4em; font-weight: bold; text-align: right; margin-top: 10px; border-top: 2px solid #000; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-p">
+    <header>DOGÃO DO PAULISTA</header>
+    
+    <div class="order-info">
+        <div class="row">
+            <input type="text" id="cliente-nome" placeholder="NOME DO CLIENTE..." autocomplete="off">
+            <button id="pago-toggle" class="pago-btn" onclick="togglePago()">NÃO PAGO</button>
+        </div>
+        <div class="opt-grid" id="local-btns">
+            <button class="opt-btn" onclick="setLocal('VIAGEM', this)">VIAGEM</button>
+            </div>
+    </div>
+
+    <div class="nav-cat" id="nav"></div>
+    <div class="container" id="menu"></div>
+    
+    <div class="cart-bar">
+        <button class="btn-limpar" onclick="limparTudo()"><i class="fas fa-trash-alt"></i></button>
+        <button class="btn-imprimir" onclick="imprimir()">
+            <span><i class="fas fa-shopping-cart"></i> <span id="c-qtd">0</span> ITENS</span>
+            <span>FECHAR: <span id="c-tot">R$ 0,00</span></span>
+        </button>
+    </div>
+</div>
+
+<div id="print-area"></div>
+
+<script>
+    let localPedido = null;
+    let pedidoPago = false;
+    const P_EXTRA = 2.00;
+    
+    const ingsDog = ['Pão','Salsicha','Maio','Ketch','Most','Purê','Milho','Ervilha','Cheddar','Catupiry','Vina','Palha'];
+    const ingsCalab = ['Pão','Linguiça','Maio','Ketch','Most','Purê','Cheddar','Catupiry','Vina'];
+
+    const produtos = [
+        { c: 'DOGS', n: 'DOG SIMPLES', p: 15, i: ['Pão','Salsicha','Maio','Ketch','Most','Purê','Vina','Palha'] },
+        { c: 'DOGS', n: 'DOG COMPLETO', p: 17, i: ingsDog },
+        { c: 'DOGS', n: 'DOG SUPER', p: 20, i: ingsDog },
+        { c: 'CALABRESA', n: 'CALAB SIMPLES', p: 17, i: ['Pão','Linguiça','Maio','Ketch','Most','Purê','Vina'] },
+        { c: 'CALABRESA', n: 'CALAB COMPLETA', p: 19, i: ingsCalab },
+        { c: 'CALABRESA', n: 'CALAB SUPER', p: 22, i: ingsCalab },
+        { c: 'COMBOS', n: 'COMBO SIMPLES', p: 32, i: [...ingsDog, 'Batata', 'Refri'] },
+        { c: 'COMBOS', n: 'COMBO SUPER', p: 38, i: [...ingsDog, 'Batata Completa', 'Refri'] },
+        { c: 'BATATAS', n: 'BATATA SIMPLES', p: 14, i: ['Só Batata'] },
+        { c: 'BATATAS', n: 'BATATA COMPLETA', p: 16, i: ['Cheddar','Catupiry'] },
+        { c: 'BEBIDAS', n: 'COCA LATA', p: 7, i: [] },
+        { c: 'BEBIDAS', n: 'REFRI LATA', p: 6, i: [] },
+        { c: 'BEBIDAS', n: 'AGUA', p: 3, i: [] }
+    ];
+
+    let cart = [];
+
+    function init() {
+        const grid = document.getElementById('local-btns');
+        for(let m=1; m<=15; m++) { grid.innerHTML += `<button class="opt-btn" onclick="setLocal('MESA ${m}', this)">MESA ${m}</button>`; }
+
+        const nav = document.getElementById('nav');
+        const menu = document.getElementById('menu');
+        const cats = [...new Set(produtos.map(p => p.c))];
+        
+        cats.forEach((cat, idx) => {
+            nav.innerHTML += `<button class="cat-btn ${idx==0?'active':''}" onclick="tab('${cat}', this)">${cat}</button>`;
+            let s = `<div id="${cat}" class="sec ${idx==0?'active':''}">`;
+            produtos.filter(p => p.c == cat).forEach(p => {
+                const safeId = p.n.replace(/ /g,'_');
+                s += `<div class="card"><div class="info"><h3>${p.n}</h3><span class="price">R$ ${p.p},00</span>
+                      <div class="tags" id="i-${safeId}">${p.i.map(ig=>`<span class="tag" onmousedown="start(this)" onmouseup="stop(this)" ontouchstart="start(this)" ontouchend="stop(this)">${ig}</span>`).join('')}</div></div>
+                      <button class="add-btn" onclick="add('${p.n}',${p.p})">+</button></div>`;
+            });
+            menu.innerHTML += s + `</div>`;
+        });
+    }
+
+    let timer;
+    function start(el) { timer = setTimeout(() => { el.classList.remove('off'); el.classList.toggle('extra'); timer=null; }, 600); }
+    function stop(el) { if(timer) { clearTimeout(timer); if(!el.classList.contains('extra')) el.classList.toggle('off'); } }
+
+    function setLocal(loc, btn) {
+        document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        localPedido = loc;
+    }
+
+    function togglePago() {
+        pedidoPago = !pedidoPago;
+        const btn = document.getElementById('pago-toggle');
+        btn.innerText = pedidoPago ? "PAGO ✅" : "NÃO PAGO";
+        btn.classList.toggle('is-pago', pedidoPago);
+    }
+
+    function tab(c, b) {
+        document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.cat-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(c).classList.add('active');
+        b.classList.add('active');
+    }
+
+    function add(n, p) {
+        const safeId = n.replace(/ /g,'_');
+        const r = Array.from(document.querySelectorAll('#i-'+safeId+' .off')).map(e => e.innerText);
+        const a = Array.from(document.querySelectorAll('#i-'+safeId+' .extra')).map(e => e.innerText);
+        cart.push({n, p: p + (a.length * P_EXTRA), r, a});
+        document.querySelectorAll('#i-'+safeId+' .tag').forEach(t => { t.classList.remove('off'); t.classList.remove('extra'); });
+        upd();
+    }
+
+    function upd() {
+        const t = cart.reduce((s, i) => s + i.p, 0);
+        document.getElementById('c-qtd').innerText = cart.length;
+        document.getElementById('c-tot').innerText = `R$ ${t.toFixed(2)}`;
+    }
+
+    function limparTudo() {
+        if(confirm("Limpar pedido?")) {
+            cart = []; localPedido = null; pedidoPago = false;
+            document.getElementById('cliente-nome').value = "";
+            document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            const pBtn = document.getElementById('pago-toggle');
+            pBtn.innerText = "NÃO PAGO"; pBtn.classList.remove('is-pago');
+            upd();
+        }
+    }
+
+    function imprimir() {
+        if(!localPedido) return alert("Selecione MESA ou VIAGEM!");
+        if(!cart.length) return alert("Carrinho vazio!");
+        const nome = document.getElementById('cliente-nome').value.toUpperCase();
+        let h = `<div class="header-p"><h1>${localPedido}</h1><h2>CLIENTE: ${nome || '---'}</h2><h3>STATUS: ${pedidoPago ? 'PAGO ✅' : 'PENDENTE'}</h3></div>`;
+        cart.forEach((i, idx) => { 
+            h += `<div class="item-print"><b>#${idx+1} ${i.n}</b>${i.r.length ? `<br>- SEM: ${i.r.join(', ')}` : ''}${i.a.length ? `<br>+ EXTRA: ${i.a.join(', ')}` : ''}</div>`; 
+        });
+        h += `<div class="total-p">TOTAL: ${document.getElementById('c-tot').innerText}</div><center><br>${new Date().toLocaleString()}</center>`;
+        document.getElementById('print-area').innerHTML = h;
+        window.print();
+        if(confirm("Limpar carrinho após impressão?")) limparTudo();
+    }
+    init();
+</script>
+</body>
+</html>
